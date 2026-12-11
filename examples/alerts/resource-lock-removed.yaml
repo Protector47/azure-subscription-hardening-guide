@@ -1,0 +1,13 @@
+name: resource-lock-removed
+title: Resource lock deleted
+severity: 2
+controls: [AZ-GOV-07]
+table: AzureActivity
+frequency: PT15M
+rationale: >
+  Locks are removed right before something locked gets deleted. Check for a ticket.
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.AUTHORIZATION/LOCKS/DELETE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | project TimeGenerated, Caller, CallerIpAddress, _ResourceId

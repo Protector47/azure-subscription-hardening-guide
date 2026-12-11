@@ -1,0 +1,17 @@
+name: storage-keys-listed
+title: Storage account keys listed by an unexpected caller
+severity: 3
+controls: [AZ-DATA-03, AZ-DET-05]
+table: AzureActivity
+frequency: PT1H
+rationale: >
+  Listing keys is how most storage key leaks start. The portal and some tools
+  call it on page load, so build the expected caller list from two weeks of data
+  before turning this into a page.
+query: |
+  let expected = dynamic(["00000000-0000-0000-0000-000000000000"]);  // object ids or UPNs that list keys by design
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.STORAGE/STORAGEACCOUNTS/LISTKEYS/ACTION"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | where Caller !in (expected)
+  | summarize Count = count(), Accounts = make_set(_ResourceId, 20) by Caller, CallerIpAddress, bin(TimeGenerated, 1h)

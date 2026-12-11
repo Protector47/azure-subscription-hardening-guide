@@ -1,0 +1,53 @@
+{
+  "name": "storage-network-deny",
+  "properties": {
+    "displayName": "Storage accounts should not accept traffic from all networks",
+    "description": "Reports accounts with network default action Allow and public network access not disabled.",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "metadata": {
+      "category": "Storage",
+      "version": "1.0.0",
+      "controls": [
+        "AZ-DATA-04"
+      ],
+      "source": "https://github.com/Protector47/azure-subscription-hardening-guide"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect",
+          "description": "Deny blocks new noncompliant resources. Audit reports them. Disabled turns the rule off."
+        },
+        "allowedValues": [
+          "Audit",
+          "Deny",
+          "Disabled"
+        ],
+        "defaultValue": "Audit"
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          {
+            "field": "Microsoft.Storage/storageAccounts/publicNetworkAccess",
+            "notEquals": "Disabled"
+          },
+          {
+            "field": "Microsoft.Storage/storageAccounts/networkAcls.defaultAction",
+            "notEquals": "Deny"
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

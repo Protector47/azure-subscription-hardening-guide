@@ -1,0 +1,60 @@
+{
+  "name": "sql-min-tls12",
+  "properties": {
+    "displayName": "Azure SQL servers must require TLS 1.2 or later",
+    "description": "Blocks SQL logical servers that accept TLS below 1.2.",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "metadata": {
+      "category": "SQL",
+      "version": "1.0.0",
+      "controls": [
+        "AZ-DATA-08"
+      ],
+      "source": "https://github.com/Protector47/azure-subscription-hardening-guide"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect",
+          "description": "Deny blocks new noncompliant resources. Audit reports them. Disabled turns the rule off."
+        },
+        "allowedValues": [
+          "Audit",
+          "Deny",
+          "Disabled"
+        ],
+        "defaultValue": "Deny"
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Sql/servers"
+          },
+          {
+            "anyOf": [
+              {
+                "field": "Microsoft.Sql/servers/minimalTlsVersion",
+                "exists": "false"
+              },
+              {
+                "field": "Microsoft.Sql/servers/minimalTlsVersion",
+                "notIn": [
+                  "1.2",
+                  "1.3"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

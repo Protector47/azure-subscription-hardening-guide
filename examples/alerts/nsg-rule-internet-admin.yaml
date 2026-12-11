@@ -1,0 +1,20 @@
+name: nsg-rule-internet-admin
+title: NSG rule written that may open SSH or RDP to the internet
+severity: 2
+controls: [AZ-NET-01]
+table: AzureActivity
+frequency: PT15M
+rationale: >
+  Coarse filter on the request body of NSG and NSG rule writes. It will catch
+  some rules that are fine. Confirm with the read only check before paging.
+query: |
+  AzureActivity
+  | where OperationNameValue in~ (
+      "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/SECURITYRULES/WRITE",
+      "MICROSOFT.NETWORK/NETWORKSECURITYGROUPS/WRITE")
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend Body = tostring(Properties_d.requestbody)
+  | where Body has "Inbound" and Body has "Allow"
+  | where Body has_any ("Internet", "0.0.0.0/0", "\"sourceAddressPrefix\":\"*\"")
+  | where Body has_any ("\"22\"", "\"3389\"", "\"destinationPortRange\":\"*\"")
+  | project TimeGenerated, Caller, CallerIpAddress, _ResourceId, Body

@@ -1,0 +1,16 @@
+name: elevate-access-used
+title: Global Administrator elevated to User Access Administrator at root scope
+severity: 1
+controls: [AZ-GOV-02]
+table: AuditLogs
+frequency: PT5M
+rationale: >
+  Elevate access gives a Global Administrator User Access Administrator on every
+  subscription in the tenant. Outside a break glass exercise it should never happen.
+  Needs Entra audit logs in the workspace (AZ-LOG-05).
+query: |
+  AuditLogs
+  | where Category == "AzureRBACRoleManagementElevateAccess"
+  | project TimeGenerated, OperationName, Result,
+      Actor = tostring(InitiatedBy.user.userPrincipalName),
+      ActorIp = tostring(InitiatedBy.user.ipAddress)

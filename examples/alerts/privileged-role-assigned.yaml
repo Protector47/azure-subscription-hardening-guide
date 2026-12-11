@@ -1,0 +1,24 @@
+name: privileged-role-assigned
+title: Owner, Contributor, User Access Administrator, or RBAC Administrator assigned
+severity: 1
+controls: [AZ-IAM-01, AZ-IAM-02, AZ-IAM-08]
+table: AzureActivity
+frequency: PT5M
+rationale: >
+  New standing privileged assignments should come from PIM activations or the IaC
+  identity. Anything else needs a ticket. The GUIDs are the built in role definition ids.
+query: |
+  let privileged = dynamic([
+      "8e3af657-a8ff-443c-a75c-2fe8c4bcb635",  // Owner
+      "b24988ac-6180-42a0-ab88-20f7382dd24c",  // Contributor
+      "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9",  // User Access Administrator
+      "f58310d9-a9f6-439a-9e8d-f62e7b41a168"   // Role Based Access Control Administrator
+  ]);
+  let iac = dynamic(["00000000-0000-0000-0000-000000000000"]);  // platform IaC object id
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.AUTHORIZATION/ROLEASSIGNMENTS/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend Body = tostring(Properties_d.requestbody)
+  | where Body has_any (privileged)
+  | where Caller !in (iac)
+  | project TimeGenerated, Caller, CallerIpAddress, _ResourceId, Body

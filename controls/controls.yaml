@@ -1,0 +1,401 @@
+# Azure subscription hardening control catalog.
+# Source of truth for docs/control-index.md. Run scripts/build_index.py after edits.
+# Fields:
+#   id        AZ-<DOMAIN>-NN, unique, numbered without gaps per domain
+#   title     one line, imperative
+#   severity  critical | high | medium
+#   scope     tenant (set once at the tenant root or a management group) or subscription (every subscription must pass)
+#   doc       page that explains the control
+#   verify    how an owner proves the control is in place
+#   check     optional, name of the check in scripts/azure_readonly_check.py
+
+controls:
+  # Management groups, subscriptions, and Azure Policy
+  - id: AZ-GOV-01
+    title: Place every subscription under a landing zone management group (platform, prod, nonprod, sandbox, decommissioned), never directly under the tenant root group
+    severity: high
+    scope: tenant
+    doc: docs/01-governance-and-policy.md
+    verify: "`az account management-group show --name TENANT_ID --expand --recurse` shows no subscription as a direct child of the tenant root group."
+  - id: AZ-GOV-02
+    title: Keep role assignments at the root scope and the tenant root group limited to break glass and the platform IaC identity, and alert on elevate access
+    severity: critical
+    scope: tenant
+    doc: docs/01-governance-and-policy.md
+    verify: "`az role assignment list --scope / --include-inherited` and the same call with `--scope /providers/Microsoft.Management/managementGroups/TENANT_ID` list only the approved principals."
+  - id: AZ-GOV-03
+    title: Set a default management group for new subscriptions and require authorization to create management groups
+    severity: medium
+    scope: tenant
+    doc: docs/01-governance-and-policy.md
+    verify: "`az account management-group hierarchy-settings list --name TENANT_ID` shows `defaultManagementGroup` set to the sandbox or quarantine group and `requireAuthorizationForGroupCreation` true."
+  - id: AZ-GOV-04
+    title: Assign the baseline policy initiative at the landing zone management group so every subscription inherits it in Default enforcement mode
+    severity: high
+    scope: subscription
+    doc: docs/01-governance-and-policy.md
+    verify: "`az policy assignment list --disable-scope-strict-match` on the subscription shows the baseline assignment with `enforcementMode` Default."
+    check: policy_assignments
+  - id: AZ-GOV-05
+    title: Restrict resource locations with an allowed locations policy, with a separate list for global services
+    severity: medium
+    scope: tenant
+    doc: docs/01-governance-and-policy.md
+    verify: "The allowed locations assignment is listed at the landing zone group and `az policy state summarize` shows no noncompliant resources for it."
+  - id: AZ-GOV-06
+    title: Require owner and data classification tags on resource groups
+    severity: medium
+    scope: tenant
+    doc: docs/01-governance-and-policy.md
+    verify: "`az group list --query \"[?tags.owner==null]\"` returns nothing in each subscription."
+  - id: AZ-GOV-07
+    title: Put CanNotDelete locks on the log workspace, production Key Vaults, the hub network, and backup vaults
+    severity: medium
+    scope: subscription
+    doc: docs/01-governance-and-policy.md
+    verify: "`az lock list` shows a CanNotDelete lock on each listed resource or its resource group."
+  - id: AZ-GOV-08
+    title: Make every policy exemption time bound with an expiry date and a ticket reference
+    severity: medium
+    scope: subscription
+    doc: docs/01-governance-and-policy.md
+    verify: "`az policy exemption list --disable-scope-strict-match --query \"[?expiresOn==null]\"` returns nothing."
+    check: policy_exemption_expiry
+
+  # Identity and access (Azure RBAC)
+  - id: AZ-IAM-01
+    title: Keep standing Owner assignments on a subscription to three or fewer principals
+    severity: critical
+    scope: subscription
+    doc: docs/02-identity-and-access.md
+    verify: "`az role assignment list --include-inherited --role Owner --scope /subscriptions/SUB_ID` returns three or fewer entries."
+    check: owner_count
+  - id: AZ-IAM-02
+    title: Grant Owner, Contributor, User Access Administrator, and Role Based Access Control Administrator to users only through PIM eligible assignments to groups
+    severity: high
+    scope: subscription
+    doc: docs/02-identity-and-access.md
+    verify: "Active assignments of those roles with `principalType` User are absent from `az role assignment list --all --include-inherited`. PIM shows the eligible group assignments."
+    check: privileged_direct_users
+  - id: AZ-IAM-03
+    title: Give no privileged Azure role to guest accounts
+    severity: high
+    scope: subscription
+    doc: docs/02-identity-and-access.md
+    verify: "No assignment of Owner, Contributor, User Access Administrator, or Role Based Access Control Administrator has a principal name containing `#EXT#`."
+    check: guest_privileged
+  - id: AZ-IAM-04
+    title: Keep custom roles free of wildcard actions and Microsoft.Authorization write actions
+    severity: high
+    scope: subscription
+    doc: docs/02-identity-and-access.md
+    verify: "`az role definition list --custom-role-only true --scope /subscriptions/SUB_ID` shows no `*` or `Microsoft.Authorization/*` in `actions`."
+    check: custom_role_wildcards
+  - id: AZ-IAM-05
+    title: Delegate role assignment to app teams with Role Based Access Control Administrator plus a condition that limits which roles they can assign
+    severity: medium
+    scope: subscription
+    doc: docs/02-identity-and-access.md
+    verify: "Every delegated Role Based Access Control Administrator assignment has a non empty `condition` in `az role assignment list --role \"Role Based Access Control Administrator\"`."
+  - id: AZ-IAM-06
+    title: Run workloads with managed identities, not service principals holding client secrets
+    severity: high
+    scope: tenant
+    doc: docs/02-identity-and-access.md
+    verify: "For each workload app registration, `az ad app credential list --id APP_ID` returns no passwords. Workloads in Azure use a system or user assigned identity."
+  - id: AZ-IAM-07
+    title: Use workload identity federation for CI with the subject pinned to one repository and environment
+    severity: high
+    scope: subscription
+    doc: docs/02-identity-and-access.md
+    verify: "`az identity federated-credential list --identity-name NAME -g RG` shows subjects like `repo:org/app:environment:prod`, never a bare repository or branch wildcard."
+  - id: AZ-IAM-08
+    title: Give no service principal or managed identity Owner or User Access Administrator at subscription scope, except the approved platform IaC identity
+    severity: high
+    scope: subscription
+    doc: docs/02-identity-and-access.md
+    verify: "`az role assignment list --include-inherited --scope /subscriptions/SUB_ID` shows service principals with those roles only for the approved object ids."
+    check: sp_privileged
+  - id: AZ-IAM-09
+    title: Remove role assignments whose principal no longer exists
+    severity: medium
+    scope: subscription
+    doc: docs/02-identity-and-access.md
+    verify: "`az role assignment list --all --include-inherited` has no entries with `principalType` Unknown."
+    check: orphaned_assignments
+  - id: AZ-IAM-10
+    title: Review privileged Azure resource roles quarterly with an access review and remove what is not reconfirmed
+    severity: medium
+    scope: tenant
+    doc: docs/02-identity-and-access.md
+    verify: "The access review for Azure resource roles shows a completed instance in the last 90 days with decisions applied."
+
+  # Logging
+  - id: AZ-LOG-01
+    title: Export the subscription Activity Log, all categories, to the central Log Analytics workspace
+    severity: critical
+    scope: subscription
+    doc: docs/03-logging.md
+    verify: "`az monitor diagnostic-settings subscription list` shows a setting with a `workspaceId` and Administrative, Security, Policy, and Alert enabled."
+    check: activity_log_export
+  - id: AZ-LOG-02
+    title: Keep security logs for at least 365 days, interactive or archive, in a workspace in the platform logging subscription
+    severity: high
+    scope: tenant
+    doc: docs/03-logging.md
+    verify: "`az monitor log-analytics workspace table show` for AzureActivity and SigninLogs shows `totalRetentionInDays` of 365 or more."
+  - id: AZ-LOG-03
+    title: Archive a copy of security logs to storage with a locked time based retention policy
+    severity: medium
+    scope: tenant
+    doc: docs/03-logging.md
+    verify: "`az storage container immutability-policy show` on the archive container shows state Locked and the agreed retention days."
+  - id: AZ-LOG-04
+    title: Deploy resource diagnostic settings for Key Vault, Storage, SQL, AKS, Azure Firewall, and WAF through policy
+    severity: high
+    scope: subscription
+    doc: docs/03-logging.md
+    verify: "`az policy state list --filter \"complianceState eq 'NonCompliant'\"` has no results for the diagnostic settings assignments."
+  - id: AZ-LOG-05
+    title: Send Microsoft Entra sign in and audit logs to the same central workspace
+    severity: high
+    scope: tenant
+    doc: docs/03-logging.md
+    verify: "`az monitor diagnostic-settings list --resource /providers/microsoft.aadiam` (or the Entra admin center diagnostic settings page) shows the workspace with SignInLogs and AuditLogs enabled."
+  - id: AZ-LOG-06
+    title: Enable virtual network flow logs on production VNets
+    severity: medium
+    scope: subscription
+    doc: docs/03-logging.md
+    verify: "`az network watcher flow-log list --location REGION` shows an enabled flow log targeting each production VNet."
+  - id: AZ-LOG-07
+    title: Limit who can delete or change log settings and workspaces to the platform team and the IaC identity
+    severity: medium
+    scope: tenant
+    doc: docs/03-logging.md
+    verify: "`az role assignment list --scope WORKSPACE_ID --include-inherited` shows write roles only for the platform group and IaC identity."
+
+  # Network
+  - id: AZ-NET-01
+    title: Allow no inbound SSH or RDP from the internet in any network security group
+    severity: critical
+    scope: subscription
+    doc: docs/04-network.md
+    verify: "`az network nsg list` shows no Allow Inbound rule with source `*`, `Internet`, or `0.0.0.0/0` covering port 22 or 3389."
+    check: nsg_admin_ports
+  - id: AZ-NET-02
+    title: Attach no public IP to VM network interfaces, and use Bastion or just in time access for admin sessions
+    severity: high
+    scope: subscription
+    doc: docs/04-network.md
+    verify: "`az network nic list --query \"[].ipConfigurations[].publicIPAddress.id\"` returns only approved appliances."
+    check: nic_public_ip
+  - id: AZ-NET-03
+    title: Centralize private DNS zones for private endpoints in the hub and link them through policy
+    severity: medium
+    scope: tenant
+    doc: docs/04-network.md
+    verify: "`az network private-dns zone list` in spoke subscriptions returns no privatelink zones. The hub subscription holds them all."
+  - id: AZ-NET-04
+    title: Route spoke egress through Azure Firewall or an inspected NVA with a 0.0.0.0/0 user defined route
+    severity: high
+    scope: subscription
+    doc: docs/04-network.md
+    verify: "`az network route-table list` shows a 0.0.0.0/0 route to the firewall private IP on every workload subnet route table."
+  - id: AZ-NET-05
+    title: Associate a network security group with every subnet that supports one
+    severity: medium
+    scope: subscription
+    doc: docs/04-network.md
+    verify: "`az network vnet list` shows `networkSecurityGroup` on every subnet except GatewaySubnet, AzureFirewallSubnet, AzureFirewallManagementSubnet, RouteServerSubnet, and AzureBastionSubnet."
+    check: subnet_nsg
+  - id: AZ-NET-06
+    title: Put internet facing web apps behind Application Gateway WAF or Front Door WAF in Prevention mode
+    severity: high
+    scope: subscription
+    doc: docs/04-network.md
+    verify: "`az network application-gateway waf-policy list --query \"[].policySettings.mode\"` and the Front Door WAF policies show Prevention."
+  - id: AZ-NET-07
+    title: Enable DDoS Network Protection on VNets that host public endpoints you need to keep up
+    severity: medium
+    scope: subscription
+    doc: docs/04-network.md
+    verify: "`az network vnet list --query \"[].{n:name,ddos:enableDdosProtection}\"` shows true on the listed VNets."
+  - id: AZ-NET-08
+    title: Restrict App Service and Function App inbound with access restrictions or private endpoints, including the scm site
+    severity: medium
+    scope: subscription
+    doc: docs/04-network.md
+    verify: "`az webapp config access-restriction show -g RG -n APP` shows a default Deny action for both the main and scm site, or public network access is Disabled."
+
+  # Data protection
+  - id: AZ-DATA-01
+    title: Disallow anonymous blob access on every storage account
+    severity: critical
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az storage account list` shows `allowBlobPublicAccess` false on every account."
+    check: storage_public_blob
+  - id: AZ-DATA-02
+    title: Require HTTPS and TLS 1.2 or later on every storage account
+    severity: high
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "Every storage account shows `enableHttpsTrafficOnly` true and `minimumTlsVersion` TLS1_2 or TLS1_3."
+    check: storage_tls
+  - id: AZ-DATA-03
+    title: Disable shared key authorization on storage accounts where clients can use Entra ID
+    severity: high
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az storage account list --query \"[].{n:name,sk:allowSharedKeyAccess}\"` shows false, except accounts on the documented exception list."
+    check: storage_shared_key
+  - id: AZ-DATA-04
+    title: Set storage network default action to Deny or disable public network access on production accounts
+    severity: high
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "Each production account shows `networkRuleSet.defaultAction` Deny or `publicNetworkAccess` Disabled."
+    check: storage_network
+  - id: AZ-DATA-05
+    title: Use the RBAC permission model and purge protection on every Key Vault
+    severity: high
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az keyvault show -n VAULT` shows `enableRbacAuthorization` true and `enablePurgeProtection` true."
+    check: kv_rbac_purge
+  - id: AZ-DATA-06
+    title: Disable public network access on Key Vaults or set the firewall default action to Deny
+    severity: medium
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az keyvault show -n VAULT` shows `publicNetworkAccess` Disabled or `networkAcls.defaultAction` Deny."
+    check: kv_network
+  - id: AZ-DATA-07
+    title: Disable public network access on Azure SQL servers and remove allow all and allow Azure services firewall rules
+    severity: critical
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az sql server list` shows `publicNetworkAccess` Disabled, or `az sql server firewall-rule list` has no 0.0.0.0 to 255.255.255.255 or 0.0.0.0 to 0.0.0.0 rule."
+    check: sql_network
+  - id: AZ-DATA-08
+    title: Set minimum TLS 1.2 on Azure SQL servers and turn on Microsoft Entra only authentication
+    severity: high
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az sql server list` shows `minimalTlsVersion` 1.2 or later and `administrators.azureAdOnlyAuthentication` true."
+    check: sql_tls_entra
+  - id: AZ-DATA-09
+    title: Disable key based (local) authentication on Cosmos DB accounts and use Entra ID data plane RBAC
+    severity: high
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az cosmosdb list --query \"[].{n:name,local:disableLocalAuth}\"` shows true."
+    check: cosmos_local_auth
+  - id: AZ-DATA-10
+    title: Protect production backups with soft delete, immutability, and a Resource Guard owned by a separate team
+    severity: medium
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az backup vault show` shows soft delete enabled and immutability Locked. The vault has a Resource Guard mapping in another subscription."
+  - id: AZ-DATA-11
+    title: Use customer managed keys where data classification requires it, held in a separate vault with purge protection
+    severity: medium
+    scope: subscription
+    doc: docs/05-data-protection.md
+    verify: "`az storage account show --query encryption.keySource` returns Microsoft.Keyvault for the in scope accounts, and the key vault has purge protection."
+
+  # Compute, AKS, and App Service
+  - id: AZ-COMP-01
+    title: Build new VMs with Trusted Launch, Secure Boot, and vTPM enabled
+    severity: medium
+    scope: subscription
+    doc: docs/06-compute-aks-appservice.md
+    verify: "`az vm list --query \"[].securityProfile.securityType\"` shows TrustedLaunch or ConfidentialVM for every VM built after the cutover."
+    check: vm_trusted_launch
+  - id: AZ-COMP-02
+    title: Sign in to VMs with Microsoft Entra ID through Bastion, with no shared local admin password
+    severity: high
+    scope: subscription
+    doc: docs/06-compute-aks-appservice.md
+    verify: "`az vm extension list` shows AADLoginForWindows or AADSSHLoginForLinux, and the local admin password is unique per VM and stored in Key Vault."
+  - id: AZ-COMP-03
+    title: Assess and patch VMs on a schedule with Azure Update Manager
+    severity: medium
+    scope: subscription
+    doc: docs/06-compute-aks-appservice.md
+    verify: "Azure Resource Graph query on patchassessmentresources shows every VM assessed in the last 7 days and no critical updates older than the SLA."
+  - id: AZ-COMP-04
+    title: Disable local accounts on AKS and use Microsoft Entra ID with Azure RBAC for Kubernetes authorization
+    severity: high
+    scope: subscription
+    doc: docs/06-compute-aks-appservice.md
+    verify: "`az aks show -g RG -n CLUSTER` shows `disableLocalAccounts` true and `aadProfile.enableAzureRbac` true."
+    check: aks_local_accounts
+  - id: AZ-COMP-05
+    title: Expose the AKS API server only privately or to authorized IP ranges
+    severity: high
+    scope: subscription
+    doc: docs/06-compute-aks-appservice.md
+    verify: "`az aks show` shows `apiServerAccessProfile.enablePrivateCluster` true or a non empty `authorizedIpRanges`."
+    check: aks_api_exposure
+  - id: AZ-COMP-06
+    title: Use AKS workload identity for pods and keep public IPs off node pools
+    severity: high
+    scope: subscription
+    doc: docs/06-compute-aks-appservice.md
+    verify: "`az aks show` shows `securityProfile.workloadIdentity.enabled` true and every agent pool has `enableNodePublicIp` false."
+  - id: AZ-COMP-07
+    title: Disable the admin user on container registries and pull with managed identities
+    severity: high
+    scope: subscription
+    doc: docs/06-compute-aks-appservice.md
+    verify: "`az acr list --query \"[].{n:name,admin:adminUserEnabled}\"` shows false."
+    check: acr_admin_user
+  - id: AZ-COMP-08
+    title: Set App Service and Function Apps to HTTPS only, minimum TLS 1.2, and FTP disabled
+    severity: high
+    scope: subscription
+    doc: docs/06-compute-aks-appservice.md
+    verify: "`az webapp list` shows `httpsOnly` true. `az webapp config show` shows `minTlsVersion` 1.2 or later and `ftpsState` Disabled."
+    check: webapp_https
+
+  # Detection and response
+  - id: AZ-DET-01
+    title: Enable Defender for Cloud plans for servers, storage, Key Vault, Resource Manager, SQL, and containers on production subscriptions
+    severity: high
+    scope: subscription
+    doc: docs/07-detection-and-response.md
+    verify: "`az security pricing list` shows pricingTier Standard for VirtualMachines, StorageAccounts, KeyVaults, Arm, SqlServers, and Containers."
+    check: defender_plans
+  - id: AZ-DET-02
+    title: Set a Defender for Cloud security contact that reaches the on call team for high severity alerts
+    severity: medium
+    scope: subscription
+    doc: docs/07-detection-and-response.md
+    verify: "`az security contact list` shows a shared mailbox and alert notifications on."
+    check: security_contact
+  - id: AZ-DET-03
+    title: Deploy the Activity Log alert queries in examples/alerts as scheduled query rules routed to on call
+    severity: high
+    scope: tenant
+    doc: docs/07-detection-and-response.md
+    verify: "`az monitor scheduled-query list` in the platform subscription shows one enabled rule per file in examples/alerts with an action group attached."
+  - id: AZ-DET-04
+    title: Continuously export Defender alerts and recommendations to the central workspace
+    severity: medium
+    scope: subscription
+    doc: docs/07-detection-and-response.md
+    verify: "`az security automation list` shows an automation exporting Alerts and Assessments to the workspace."
+  - id: AZ-DET-05
+    title: Keep a tested runbook for leaked storage keys, SAS tokens, and service principal secrets
+    severity: high
+    scope: tenant
+    doc: docs/07-detection-and-response.md
+    verify: "templates/leaked-credential-runbook.md is filled in for your environment and was exercised in the last 12 months."
+  - id: AZ-DET-06
+    title: Run the read only check per subscription each quarter and keep the snapshot as evidence
+    severity: medium
+    scope: subscription
+    doc: docs/07-detection-and-response.md
+    verify: "A dated snapshot and result file from `scripts/azure_readonly_check.py --save` exists for every subscription for the last quarter."

@@ -1,0 +1,57 @@
+{
+  "name": "keyvault-rbac-purge-protection",
+  "properties": {
+    "displayName": "Key Vaults must use RBAC and purge protection",
+    "description": "Blocks vaults using access policies or without purge protection.",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "metadata": {
+      "category": "Key Vault",
+      "version": "1.0.0",
+      "controls": [
+        "AZ-DATA-05"
+      ],
+      "source": "https://github.com/Protector47/azure-subscription-hardening-guide"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect",
+          "description": "Deny blocks new noncompliant resources. Audit reports them. Disabled turns the rule off."
+        },
+        "allowedValues": [
+          "Audit",
+          "Deny",
+          "Disabled"
+        ],
+        "defaultValue": "Deny"
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.KeyVault/vaults"
+          },
+          {
+            "anyOf": [
+              {
+                "field": "Microsoft.KeyVault/vaults/enableRbacAuthorization",
+                "notEquals": "true"
+              },
+              {
+                "field": "Microsoft.KeyVault/vaults/enablePurgeProtection",
+                "notEquals": "true"
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

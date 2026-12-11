@@ -1,0 +1,105 @@
+{
+  "name": "nsg-deny-internet-admin-ports",
+  "properties": {
+    "displayName": "NSG rules must not allow SSH or RDP from the internet",
+    "description": "Blocks standalone NSG rule resources that allow 22, 3389, or any port from the internet. Port ranges such as 20-25 and rules defined inline in the NSG resource are not matched here. The read only check and the nsg-rule-internet-admin alert cover those.",
+    "mode": "All",
+    "policyType": "Custom",
+    "metadata": {
+      "category": "Network",
+      "version": "1.0.0",
+      "controls": [
+        "AZ-NET-01"
+      ],
+      "source": "https://github.com/Protector47/azure-subscription-hardening-guide"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect",
+          "description": "Deny blocks new noncompliant resources. Audit reports them. Disabled turns the rule off."
+        },
+        "allowedValues": [
+          "Audit",
+          "Deny",
+          "Disabled"
+        ],
+        "defaultValue": "Deny"
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Network/networkSecurityGroups/securityRules"
+          },
+          {
+            "field": "Microsoft.Network/networkSecurityGroups/securityRules/access",
+            "equals": "Allow"
+          },
+          {
+            "field": "Microsoft.Network/networkSecurityGroups/securityRules/direction",
+            "equals": "Inbound"
+          },
+          {
+            "anyOf": [
+              {
+                "field": "Microsoft.Network/networkSecurityGroups/securityRules/sourceAddressPrefix",
+                "in": [
+                  "*",
+                  "Internet",
+                  "0.0.0.0/0"
+                ]
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Network/networkSecurityGroups/securityRules/sourceAddressPrefixes[*]",
+                  "where": {
+                    "field": "Microsoft.Network/networkSecurityGroups/securityRules/sourceAddressPrefixes[*]",
+                    "in": [
+                      "*",
+                      "Internet",
+                      "0.0.0.0/0"
+                    ]
+                  }
+                },
+                "greater": 0
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "field": "Microsoft.Network/networkSecurityGroups/securityRules/destinationPortRange",
+                "in": [
+                  "*",
+                  "22",
+                  "3389"
+                ]
+              },
+              {
+                "count": {
+                  "field": "Microsoft.Network/networkSecurityGroups/securityRules/destinationPortRanges[*]",
+                  "where": {
+                    "field": "Microsoft.Network/networkSecurityGroups/securityRules/destinationPortRanges[*]",
+                    "in": [
+                      "*",
+                      "22",
+                      "3389"
+                    ]
+                  }
+                },
+                "greater": 0
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "name": "storage-disable-shared-key",
+  "properties": {
+    "displayName": "Storage accounts should disable shared key authorization",
+    "description": "Reports accounts that still accept account keys and SAS signed with them. Start in Audit, clients must move to Entra ID first.",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "metadata": {
+      "category": "Storage",
+      "version": "1.0.0",
+      "controls": [
+        "AZ-DATA-03"
+      ],
+      "source": "https://github.com/Protector47/azure-subscription-hardening-guide"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect",
+          "description": "Deny blocks new noncompliant resources. Audit reports them. Disabled turns the rule off."
+        },
+        "allowedValues": [
+          "Audit",
+          "Deny",
+          "Disabled"
+        ],
+        "defaultValue": "Audit"
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Storage/storageAccounts"
+          },
+          {
+            "field": "Microsoft.Storage/storageAccounts/allowSharedKeyAccess",
+            "notEquals": "false"
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

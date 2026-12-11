@@ -1,0 +1,16 @@
+name: defender-plan-downgraded
+title: Defender for Cloud plan set to Free
+severity: 2
+controls: [AZ-DET-01]
+table: AzureActivity
+frequency: PT15M
+rationale: >
+  Turning a Defender plan off removes alerting for that resource type across the
+  whole subscription.
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.SECURITY/PRICINGS/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend Body = parse_json(tostring(Properties_d.requestbody))
+  | where tostring(Body.properties.pricingTier) =~ "Free"
+  | project TimeGenerated, Caller, CallerIpAddress, _ResourceId

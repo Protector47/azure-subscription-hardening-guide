@@ -1,0 +1,15 @@
+name: keyvault-deleted-or-purged
+title: Key Vault deleted or purged
+severity: 1
+controls: [AZ-DATA-05, AZ-GOV-07]
+table: AzureActivity
+frequency: PT5M
+rationale: >
+  Deleting a production vault breaks every app that reads from it. Purge makes it
+  permanent. Purge protection blocks the purge, this alert tells you someone tried.
+query: |
+  AzureActivity
+  | where OperationNameValue in~ (
+      "MICROSOFT.KEYVAULT/VAULTS/DELETE",
+      "MICROSOFT.KEYVAULT/LOCATIONS/DELETEDVAULTS/PURGE/ACTION")
+  | project TimeGenerated, OperationNameValue, ActivityStatusValue, Caller, CallerIpAddress, _ResourceId

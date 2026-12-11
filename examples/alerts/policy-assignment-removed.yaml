@@ -1,0 +1,16 @@
+name: policy-assignment-removed
+title: Policy assignment deleted or exemption created
+severity: 2
+controls: [AZ-GOV-04, AZ-GOV-08]
+table: AzureActivity
+frequency: PT15M
+rationale: >
+  Removing an assignment or adding an exemption switches a guardrail off. Both
+  should match a change ticket.
+query: |
+  AzureActivity
+  | where OperationNameValue in~ (
+      "MICROSOFT.AUTHORIZATION/POLICYASSIGNMENTS/DELETE",
+      "MICROSOFT.AUTHORIZATION/POLICYEXEMPTIONS/WRITE")
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | project TimeGenerated, OperationNameValue, Caller, CallerIpAddress, _ResourceId

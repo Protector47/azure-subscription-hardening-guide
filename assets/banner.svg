@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b1220"/>
+      <stop offset="1" stop-color="#0f2547"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <g font-family="Consolas, Menlo, monospace" font-size="13" fill="#64748b">
+    <text x="60" y="70">PASS  AZ-LOG-01    exported to workspace</text>
+    <text x="60" y="94">PASS  AZ-DATA-01   anonymous blob access off</text>
+    <text x="60" y="118" fill="#60a5fa">FAIL  AZ-NET-01    RDP open to the internet</text>
+    <text x="60" y="142">PASS  AZ-DATA-05   RBAC and purge protection</text>
+    <text x="60" y="166">PASS  AZ-COMP-04   local accounts off</text>
+    <text x="60" y="190" fill="#60a5fa">FAIL  AZ-DATA-07   allow Azure services rule</text>
+  </g>
+  <path d="M560 60 v150" stroke="#334155" stroke-width="2"/>
+  <g fill="none" stroke="#60a5fa" stroke-width="3">
+    <rect x="236" y="222" width="40" height="18" rx="3"/>
+    <rect x="120" y="258" width="40" height="18" rx="3"/>
+    <rect x="236" y="258" width="40" height="18" rx="3"/>
+    <rect x="352" y="258" width="40" height="18" rx="3"/>
+    <path d="M256 240 V249 H140 V258 M256 249 V258 M256 249 H372 V258"/>
+  </g>
+  <text x="600" y="132" fill="#f8fafc" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="38" font-weight="700">Azure Subscription Hardening Guide</text>
+  <text x="600" y="174" fill="#cbd5e1" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20">Policy, RBAC, logging, and resource controls with verify steps</text>
+  <text x="600" y="214" fill="#94a3b8" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16">Maintained by Protector47</text>
+</svg>

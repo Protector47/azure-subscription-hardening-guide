@@ -1,0 +1,17 @@
+name: sql-firewall-opened
+title: Azure SQL firewall rule starting at 0.0.0.0 written
+severity: 1
+controls: [AZ-DATA-07]
+table: AzureActivity
+frequency: PT5M
+rationale: >
+  Catches both the allow all range and the allow Azure services rule, which lets
+  any tenant's Azure resources reach the server.
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.SQL/SERVERS/FIREWALLRULES/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend Body = parse_json(tostring(Properties_d.requestbody))
+  | where tostring(Body.properties.startIpAddress) == "0.0.0.0"
+  | project TimeGenerated, Caller, CallerIpAddress, _ResourceId,
+      EndIp = tostring(Body.properties.endIpAddress)

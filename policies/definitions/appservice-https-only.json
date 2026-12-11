@@ -1,0 +1,49 @@
+{
+  "name": "appservice-https-only",
+  "properties": {
+    "displayName": "App Service apps must be HTTPS only",
+    "description": "Blocks web and function apps that accept plain HTTP.",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "metadata": {
+      "category": "App Service",
+      "version": "1.0.0",
+      "controls": [
+        "AZ-COMP-08"
+      ],
+      "source": "https://github.com/Protector47/azure-subscription-hardening-guide"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect",
+          "description": "Deny blocks new noncompliant resources. Audit reports them. Disabled turns the rule off."
+        },
+        "allowedValues": [
+          "Audit",
+          "Deny",
+          "Disabled"
+        ],
+        "defaultValue": "Deny"
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Web/sites"
+          },
+          {
+            "field": "Microsoft.Web/sites/httpsOnly",
+            "notEquals": "true"
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

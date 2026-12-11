@@ -1,0 +1,16 @@
+name: storage-public-access-enabled
+title: Storage account updated to allow anonymous blob access
+severity: 1
+controls: [AZ-DATA-01]
+table: AzureActivity
+frequency: PT5M
+rationale: >
+  If the deny policy is exempted or in Audit, this is the alert that catches a
+  container about to go public.
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.STORAGE/STORAGEACCOUNTS/WRITE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | extend Body = parse_json(tostring(Properties_d.requestbody))
+  | where tobool(Body.properties.allowBlobPublicAccess) == true
+  | project TimeGenerated, Caller, CallerIpAddress, _ResourceId

@@ -1,0 +1,49 @@
+{
+  "name": "sql-deny-public-network",
+  "properties": {
+    "displayName": "Azure SQL servers should disable public network access",
+    "description": "Reports SQL logical servers with public network access enabled.",
+    "mode": "Indexed",
+    "policyType": "Custom",
+    "metadata": {
+      "category": "SQL",
+      "version": "1.0.0",
+      "controls": [
+        "AZ-DATA-07"
+      ],
+      "source": "https://github.com/Protector47/azure-subscription-hardening-guide"
+    },
+    "parameters": {
+      "effect": {
+        "type": "String",
+        "metadata": {
+          "displayName": "Effect",
+          "description": "Deny blocks new noncompliant resources. Audit reports them. Disabled turns the rule off."
+        },
+        "allowedValues": [
+          "Audit",
+          "Deny",
+          "Disabled"
+        ],
+        "defaultValue": "Audit"
+      }
+    },
+    "policyRule": {
+      "if": {
+        "allOf": [
+          {
+            "field": "type",
+            "equals": "Microsoft.Sql/servers"
+          },
+          {
+            "field": "Microsoft.Sql/servers/publicNetworkAccess",
+            "notEquals": "Disabled"
+          }
+        ]
+      },
+      "then": {
+        "effect": "[parameters('effect')]"
+      }
+    }
+  }
+}

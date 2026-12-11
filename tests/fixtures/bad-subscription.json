@@ -1,0 +1,250 @@
+{
+  "subscription_id": "00000000-0000-0000-0000-000000000000",
+  "errors": {},
+  "account": {
+    "id": "00000000-0000-0000-0000-000000000000",
+    "name": "example-legacy-app"
+  },
+  "role_assignments": [
+    {
+      "principalName": "alice@example.com",
+      "principalId": "a1111111-0000-0000-0000-000000000000",
+      "principalType": "User",
+      "roleDefinitionName": "Owner",
+      "scope": "/subscriptions/00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "principalName": "bob@example.com",
+      "principalId": "b2222222-0000-0000-0000-000000000000",
+      "principalType": "User",
+      "roleDefinitionName": "Owner",
+      "scope": "/subscriptions/00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "principalName": "carol@example.com",
+      "principalId": "c3333333-0000-0000-0000-000000000000",
+      "principalType": "User",
+      "roleDefinitionName": "Owner",
+      "scope": "/subscriptions/00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "principalName": "vendor_partner.example#EXT#@example.onmicrosoft.com",
+      "principalId": "d4444444-0000-0000-0000-000000000000",
+      "principalType": "User",
+      "roleDefinitionName": "Owner",
+      "scope": "/subscriptions/00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "principalName": "ci-deployer",
+      "principalId": "e5555555-0000-0000-0000-000000000000",
+      "principalType": "ServicePrincipal",
+      "roleDefinitionName": "User Access Administrator",
+      "scope": "/subscriptions/00000000-0000-0000-0000-000000000000"
+    },
+    {
+      "principalName": "",
+      "principalId": "f6666666-0000-0000-0000-000000000000",
+      "principalType": "Unknown",
+      "roleDefinitionName": "Contributor",
+      "scope": "/subscriptions/00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  "custom_roles": [
+    {
+      "roleName": "Legacy Ops",
+      "permissions": [
+        {
+          "actions": [
+            "*"
+          ]
+        }
+      ]
+    },
+    {
+      "roleName": "Team Admin",
+      "permissions": [
+        {
+          "actions": [
+            "Microsoft.Authorization/roleAssignments/write",
+            "Microsoft.Resources/subscriptions/resourceGroups/read"
+          ]
+        }
+      ]
+    }
+  ],
+  "policy_assignments": [
+    {
+      "name": "baseline",
+      "displayName": "Protector47 Azure baseline",
+      "enforcementMode": "DoNotEnforce"
+    }
+  ],
+  "policy_exemptions": [
+    {
+      "name": "temp-public-storage",
+      "expiresOn": null
+    }
+  ],
+  "activity_log_settings": [
+    {
+      "name": "to-storage-only",
+      "storageAccountId": "/subscriptions/x/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/examplelogs",
+      "logs": [
+        {
+          "category": "Administrative",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "partial-law",
+      "workspaceId": "/subscriptions/x/resourceGroups/rg/providers/Microsoft.OperationalInsights/workspaces/law",
+      "logs": [
+        {
+          "category": "Administrative",
+          "enabled": true
+        },
+        {
+          "category": "Security",
+          "enabled": false
+        }
+      ]
+    }
+  ],
+  "nsgs": [
+    {
+      "name": "nsg-legacy",
+      "securityRules": [
+        {
+          "name": "default-allow-rdp",
+          "access": "Allow",
+          "direction": "Inbound",
+          "sourceAddressPrefix": "*",
+          "destinationPortRange": "3389"
+        },
+        {
+          "name": "admin-range",
+          "access": "Allow",
+          "direction": "Inbound",
+          "sourceAddressPrefixes": [
+            "0.0.0.0/0"
+          ],
+          "destinationPortRanges": [
+            "20-25"
+          ]
+        }
+      ]
+    }
+  ],
+  "nics": [
+    {
+      "name": "nic-legacy-vm01",
+      "ipConfigurations": [
+        {
+          "name": "ipconfig1",
+          "publicIPAddress": {
+            "id": "pip-legacy-vm01"
+          }
+        }
+      ]
+    }
+  ],
+  "vnets": [
+    {
+      "name": "vnet-legacy",
+      "subnets": [
+        {
+          "name": "default"
+        }
+      ]
+    }
+  ],
+  "storage_accounts": [
+    {
+      "name": "examplelegacydata",
+      "allowBlobPublicAccess": true,
+      "enableHttpsTrafficOnly": false,
+      "minimumTlsVersion": "TLS1_0",
+      "allowSharedKeyAccess": null,
+      "publicNetworkAccess": "Enabled",
+      "networkRuleSet": {
+        "defaultAction": "Allow"
+      }
+    }
+  ],
+  "key_vaults": [
+    {
+      "name": "kv-legacy",
+      "properties": {
+        "enableRbacAuthorization": false,
+        "enablePurgeProtection": null,
+        "publicNetworkAccess": "Enabled",
+        "networkAcls": null
+      }
+    }
+  ],
+  "sql_servers": [
+    {
+      "name": "sql-legacy",
+      "resourceGroup": "rg-legacy",
+      "publicNetworkAccess": "Enabled",
+      "minimalTlsVersion": "None",
+      "administrators": null,
+      "firewallRules": [
+        {
+          "name": "AllowAllWindowsAzureIps",
+          "startIpAddress": "0.0.0.0",
+          "endIpAddress": "0.0.0.0"
+        },
+        {
+          "name": "temp-allow-all",
+          "startIpAddress": "0.0.0.0",
+          "endIpAddress": "255.255.255.255"
+        }
+      ]
+    }
+  ],
+  "cosmos_accounts": [
+    {
+      "name": "cosmos-legacy",
+      "disableLocalAuth": false
+    }
+  ],
+  "vms": [
+    {
+      "name": "vm-legacy01",
+      "securityProfile": null
+    }
+  ],
+  "aks_clusters": [
+    {
+      "name": "aks-legacy",
+      "disableLocalAccounts": false,
+      "aadProfile": null,
+      "apiServerAccessProfile": null
+    }
+  ],
+  "registries": [
+    {
+      "name": "examplelegacyacr",
+      "adminUserEnabled": true
+    }
+  ],
+  "web_apps": [
+    {
+      "name": "app-legacy",
+      "httpsOnly": false
+    }
+  ],
+  "defender_pricings": [
+    {
+      "name": "VirtualMachines",
+      "pricingTier": "Free"
+    },
+    {
+      "name": "StorageAccounts",
+      "pricingTier": "Free"
+    }
+  ],
+  "security_contacts": []
+}

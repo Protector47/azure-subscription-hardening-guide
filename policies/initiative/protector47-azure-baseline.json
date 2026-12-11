@@ -1,0 +1,114 @@
+{
+  "name": "protector47-azure-baseline",
+  "properties": {
+    "displayName": "Protector47 Azure subscription baseline",
+    "description": "Baseline guardrails from azure-subscription-hardening-guide. Assign at the landing zone management group.",
+    "policyType": "Custom",
+    "metadata": {
+      "category": "Security",
+      "version": "1.0.0",
+      "controls": [
+        "AZ-GOV-04"
+      ]
+    },
+    "parameters": {
+      "listOfAllowedLocations": {
+        "type": "Array",
+        "metadata": {
+          "displayName": "Allowed locations",
+          "strongType": "location"
+        },
+        "defaultValue": [
+          "uaenorth",
+          "westeurope"
+        ]
+      }
+    },
+    "policyDefinitions": [
+      {
+        "policyDefinitionReferenceId": "acr-disable-admin-user",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/acr-disable-admin-user",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "aks-disable-local-accounts",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/aks-disable-local-accounts",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "allowed-locations",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/allowed-locations",
+        "parameters": {
+          "listOfAllowedLocations": {
+            "value": "[parameters('listOfAllowedLocations')]"
+          }
+        }
+      },
+      {
+        "policyDefinitionReferenceId": "appservice-https-only",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/appservice-https-only",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "cosmos-disable-local-auth",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/cosmos-disable-local-auth",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "keyvault-network-deny",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/keyvault-network-deny",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "keyvault-rbac-purge-protection",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/keyvault-rbac-purge-protection",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "nic-deny-public-ip",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/nic-deny-public-ip",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "nsg-deny-internet-admin-ports",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/nsg-deny-internet-admin-ports",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "require-rg-tags",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/require-rg-tags",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "sql-deny-public-network",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/sql-deny-public-network",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "sql-min-tls12",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/sql-min-tls12",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "storage-deny-anonymous-blob",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/storage-deny-anonymous-blob",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "storage-disable-shared-key",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/storage-disable-shared-key",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "storage-https-tls12",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/storage-https-tls12",
+        "parameters": {}
+      },
+      {
+        "policyDefinitionReferenceId": "storage-network-deny",
+        "policyDefinitionId": "/providers/Microsoft.Management/managementGroups/{managementGroupId}/providers/Microsoft.Authorization/policyDefinitions/storage-network-deny",
+        "parameters": {}
+      }
+    ]
+  }
+}

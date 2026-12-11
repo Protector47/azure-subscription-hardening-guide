@@ -1,0 +1,14 @@
+name: diagnostic-setting-removed
+title: Diagnostic setting deleted
+severity: 1
+controls: [AZ-LOG-01, AZ-LOG-04]
+table: AzureActivity
+frequency: PT5M
+rationale: >
+  Deleting a diagnostic setting is the quiet way to stop logs before doing
+  something else. Covers resource and subscription level settings.
+query: |
+  AzureActivity
+  | where OperationNameValue =~ "MICROSOFT.INSIGHTS/DIAGNOSTICSETTINGS/DELETE"
+  | where ActivityStatusValue in~ ("Success", "Succeeded")
+  | project TimeGenerated, Caller, CallerIpAddress, _ResourceId
